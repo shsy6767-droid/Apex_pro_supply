@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>APEX Pro Supply | B2B Detailing Products</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #080808; color: #fff; overflow-x: hidden; }
+
+    /* 3D Canvas Background */
+    #canvas-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Fixed Header UI */
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 24px;
+      background: rgba(10, 10, 10, 0.7);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .logo { font-size: 16px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #fff; }
+    .logo span { color: #ff3b30; }
+
+    .nav-actions { display: flex; align-items: center; gap: 16px; }
+    .cart-btn {
+      background: #ff3b30;
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Scroll Track Container */
+    .scroll-track {
+      position: relative;
+      z-index: 2;
+      height: 600vh; /* 5 distinct scroll sections */
+    }
+
+    .section {
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      padding: 0 24px;
+      pointer-events: none;
+    }
+
+    /* Section alignment layout */
+    .section.left { justify-content: flex-start; }
+    .section.right { justify-content: flex-end; }
+    .section.center { justify-content: center; }
+
+    /* Glassmorphic Overlay Cards */
+    .card {
+      background: rgba(15, 15, 15, 0.85);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 28px;
+      border-radius: 24px;
+      width: 100%;
+      max-width: 360px;
+      pointer-events: auto;
+      box-shadow: 0 30px 60px rgba(0,0,0,0.8);
+      transition: transform 0.3s ease;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #ff3b30;
+      background: rgba(255, 59, 48, 0.12);
+      padding: 4px 10px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+
+    h1 { font-size: 24px; margin-bottom: 8px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.2; }
+    p { font-size: 13px; color: #a1a1a6; margin-bottom: 20px; line-height: 1.5; }
+
+    .price-tag {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .price { font-size: 22px; font-weight: 800; color: #fff; }
+    .unit { font-size: 11px; color: #6e6e73; text-transform: uppercase; }
+
+    .add-btn {
+      background: #ffffff;
+      color: #000;
+      border: none;
+      padding: 14px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 13px;
+      width: 100%;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .add-btn:active { transform: scale(0.98); background: #e5e5ea; }
+
+    /* Cart Slide-out Drawer */
+    #cart-drawer {
+      position: fixed;
+      top: 0;
+      right: -100%;
+      width: 100%;
+      max-width: 380px;
+      height: 100vh;
+      background: #121212;
+      border-left: 1px solid rgba(255, 255, 255, 0.1);
+      z-index: 200;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      transition: right 0.3s ease;
+      box-shadow: -10px 0 30px rgba(0,0,0,0.8);
+    }
+    #cart-drawer.open { right: 0; }
+
+    .cart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+    .close-cart { background: none; border: none; color: #fff; font-size: 20px; cursor: pointer; }
+    .cart-items { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .cart-item { display: flex; justify-content: space-between; background: rgba(255,255,255,0.05); padding: 12px; border-radius: 10px; font-size: 13px; }
+    .cart-footer { margin-top: auto; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.1); }
+    .checkout-btn { background: #ff3b30; color: #fff; border: none; width: 100%; padding: 14px; border-radius: 12px; font-weight: 700; cursor: pointer; }
+
+    /* Loading Screen */
+    #loading {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      z-index: 300; font-size: 13px; font-weight: 600; color: #fff; background: rgba(0,0,0,0.9);
+      padding: 16px 28px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.1);
+      backdrop-filter: blur(10px);
+    }
+  </style>
+
+  <!-- Essential Libraries -->
+  <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+</head>
+<body>
+
+  <div id="loading">Loading 3D Product Catalog...</div>
+
+  <!-- Sticky Header -->
+  <header>
+    <div class="logo">APEX <span>PRO</span></div>
+    <div class="nav-actions">
+      <button class="cart-btn" onclick="toggleCart()">Cart (<span id="cart-count">0</span>)</button>
+    </div>
+  </header>
+
+  <!-- WebGL 3D Canvas -->
+  <div id="canvas-container"></div>
+
+  <!-- Scroll Overlay UI for Detailers -->
+  <div class="scroll-track">
+    
+    <!-- Stage 0: Hero Overview -->
+    <div class="section center">
+      <div class="card">
+        <span class="badge">Wholesale Portal</span>
+        <h1>Pro-Grade Detailing Supplies</h1>
+        <p>Industrial-strength ceramic coatings, compounds, and equipment built exclusively for certified detailing studios.</p>
+        <button class="add-btn" onclick="window.scrollTo({top: window.innerHeight, behavior: 'smooth'})">Explore Wholesale Range ↓</button>
+      </div>
+    </div>
+
+    <!-- Stage 1: Front Grill / Paint & Hood Care -->
+    <div class="section left">
+      <div class="card">
+        <span class="badge">Ceramic Coating</span>
+        <h1>Titan 9H Graphene Shield</h1>
+        <p>Professional grade 5-year hydrophobic graphene matrix. Resists swirl marks, UV damage, and harsh chemical washing.</p>
+        <div class="price-tag">
+          <span class="price">$189.00</span>
+          <span class="unit">/ 50ml Bottle</span>
+        </div>
+        <button class="add-btn" onclick="addToCart('Titan 9H Graphene Shield', 189)">Add to Wholesale Order</button>
+      </div>
+    </div>
+
+    <!-- Stage 2: Wheels & Rims -->
+    <div class="section right">
+      <div class="card">
+        <span class="badge">Wheel Armor</span>
+        <h1>Forge Heat-Proof Wheel Seal</h1>
+        <p>1200°F temperature-resistant ceramic coating designed to prevent brake dust bonding on forged alloy & carbon wheels.</p>
+        <div class="price-tag">
+          <span class="price">$129.00</span>
+          <span class="unit">/ Pro Kit</span>
+        </div>
+        <button class="add-btn" onclick="addToCart('Forge Heat-Proof Wheel Seal', 129)">Add to Wholesale Order</button>
+      </div>
+    </div>
+
+    <!-- Stage 3: Rear / Carbon & Exhaust -->
+    <div class="section left">
+      <div class="card">
+        <span class="badge">Correction System</span>
+        <h1>Velocity Micro-Cut Compound</h1>
+        <p>Ultra-fast heavy-cut correction compound. Removes 1200 grit sanding marks without haze on dark or soft clear coats.</p>
+        <div class="price-tag">
+          <span class="price">$64.00</span>
+          <span class="unit">/ 1 Gallon Jug</span>
+        </div>
+        <button class="add-btn" onclick="addToCart('Velocity Micro-Cut Compound', 64)">Add to Wholesale Order</button>
+      </div>
+    </div>
+
+    <!-- Stage 4: Interior / Cabin Leather -->
+    <div class="section right">
+      <div class="card">
+        <span class="badge">Interior Care</span>
+        <h1>LuxeMatte Leather Armor</h1>
+        <p>OEM-finish matte leather sealer and anti-dye transfer barrier. Restores natural scent without oily residue.</p>
+        <div class="price-tag">
+          <span class="price">$85.00</span>
+          <span class="unit">/ 1 Liter Bottle</span>
+        </div>
+        <button class="add-btn" onclick="addToCart('LuxeMatte Leather Armor', 85)">Add to Wholesale Order</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Slide-out Cart Drawer -->
+  <div id="cart-drawer">
+    <div class="cart-header">
+      <h2>Wholesale Cart</h2>
+      <button class="close-cart" onclick="toggleCart()">✕</button>
+    </div>
+    <div class="cart-items" id="cart-items-list">
+      <p style="color:#6e6e73; font-size:13px;">Your trade cart is empty.</p>
+    </div>
+    <div class="cart-footer">
+      <div style="display:flex; justify-content:space-between; margin-bottom:12px; font-weight:700;">
+        <span>Total:</span>
+        <span id="cart-total">$0.00</span>
+      </div>
+      <button class="checkout-btn" onclick="alert('Proceeding to B2B Wholesale Checkout...')">Submit Trade Order</button>
+    </div>
+  </div>
+
+  <script>
+    // Cart Functionality
+    let cart = [];
+    
+    function toggleCart() {
+      document.getElementById('cart-drawer').classList.toggle('open');
+    }
+
+    function addToCart(title, price) {
+      cart.push({ title, price });
+      updateCartUI();
+      toggleCart();
+    }
+
+    function updateCartUI() {
+      document.getElementById('cart-count').innerText = cart.length;
+      const list = document.getElementById('cart-items-list');
+      
+      if(cart.length === 0) {
+        list.innerHTML = '<p style="color:#6e6e73; font-size:13px;">Your trade cart is empty.</p>';
+        document.getElementById('cart-total').innerText = '$0.00';
+        return;
+      }
+
+      let total = 0;
+      list.innerHTML = '';
+      cart.forEach((item, index) => {
+        total += item.price;
+        const div = document.createElement('div');
+        div.className = 'cart-item';
+        div.innerHTML = `<span>${item.title}</span><strong>$${item.price}</strong>`;
+        list.appendChild(div);
+      });
+
+      document.getElementById('cart-total').innerText = `$${total.toFixed(2)}`;
+    }
+
+    // 3D & GSAP Setup
+    window.addEventListener('DOMContentLoaded', () => {
+      gsap.registerPlugin(ScrollTrigger);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+      // Studio Lighting Setup
+      const ambientLight = new THREE.AmbientLight(0xffffff, 1.8);
+      scene.add(ambientLight);
+
+      const dirLight1 = new THREE.DirectionalLight(0xffffff, 2.5);
+      dirLight1.position.set(5, 10, 7);
+      scene.add(dirLight1);
+
+      const dirLight2 = new THREE.DirectionalLight(0xffffff, 1.2);
+      dirLight2.position.set(-5, 5, -5);
+      scene.add(dirLight2);
+
+      // Initial View Angle
+      camera.position.set(2.5, 1.5, 5.5);
+
+      const loader = new THREE.GLTFLoader();
+      const MODEL_URL = 'https://cdn.jsdelivr.net/gh/shsy6767-droid/Wagon@main/Mercedes%20Brabus%20G700%20NS.glb';
+
+      loader.load(MODEL_URL, (gltf) => {
+        const model = gltf.scene;
+        scene.add(model);
+        document.getElementById('loading').style.display = 'none';
+
+        // GSAP Scroll Timeline
+        const timeline = gsap.timeline({
+          scrollTrigger: {
+            trigger: ".scroll-track",
+            start: "top top",
+            end: "bottom bottom",
+            scrub: 1
+          }
+        });
+
+        // Camera Sequence Linked to Products
+        // 1. Zoom to Grill & Hood (Ceramic Coating)
+        timeline.to(camera.position, { x: 0.2, y: 0.8, z: 2.2, ease: "power1.inOut" }, 0);
+
+        // 2. Wheel & Rim Focus (Wheel Armor)
+        timeline.to(camera.position, { x: -2.8, y: 0.6, z: 1.5, ease: "power1.inOut" }, 1);
+
+        // 3. Rear View Focus (Polishing Compound)
+        timeline.to(camera.position, { x: -1.8, y: 1.2, z: -4.0, ease: "power1.inOut" }, 2);
+
+        // 4. Interior Dashboard View (Leather Protection)
+        timeline.to(camera.position, { x: 0.0, y: 1.15, z: 0.3, ease: "power1.inOut" }, 3);
+
+      }, undefined, (error) => {
+        document.getElementById('loading').innerText = "Failed to load 3D Catalog.";
+        console.error(error);
+      });
+
+      // Handle Resize
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // Render Loop
+      function animate() {
+        requestAnimationFrame(animate);
+        renderer.render(scene, camera);
+      }
+      animate();
+    });
+  </script>
+</body>
+</html>
